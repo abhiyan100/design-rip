@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "design-rip",
+  "displayName": "Design Rip",
+  "version": "0.1.0",
+  "description": "Turn public websites into design.md drafts with screenshots, component crops, hover states, and computed style artifacts.",
+  "author": {
+    "name": "Abhiyan Poudel",
+    "email": "abhiyan@analyticsandsociety.com",
+    "url": "https://github.com/abhiyan100"
+  },
+  "license": "MIT",
+  "keywords": [
+    "design-system",
+    "screenshots",
+    "playwright",
+    "claude-code",
+    "vibe-coding"
+  ]
+}

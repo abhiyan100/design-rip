@@ -1,0 +1,8 @@
+node_modules
+coverage
+dist
+.DS_Store
+*.log
+.design-rip-cache
+shots
+*.tsbuildinfo

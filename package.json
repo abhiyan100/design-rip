@@ -1,0 +1,38 @@
+{
+  "name": "design-rip",
+  "version": "0.1.0",
+  "description": "Capture a website's visual system into screenshots, style artifacts, and a design.md draft for AI UI generation.",
+  "type": "module",
+  "bin": {
+    "design-rip": "bin/index.mjs"
+  },
+  "files": [
+    "bin",
+    "capture.mjs",
+    "SKILL.md",
+    "template.md",
+    "setup.sh",
+    ".claude-plugin"
+  ],
+  "scripts": {
+    "smoke": "node capture.mjs --url https://example.com --viewports 375 --out-dir /tmp/design-rip-smoke --out /tmp/design-rip-smoke/design.md",
+    "demo:loman": "node capture.mjs --url https://loman.ai --out-dir /tmp/loman-design-rip --out /tmp/loman-design.md"
+  },
+  "keywords": [
+    "claude-code",
+    "claude-plugin",
+    "design-system",
+    "playwright",
+    "screenshots",
+    "ui",
+    "vibe-coding"
+  ],
+  "author": "Abhiyan Poudel <abhiyan@analyticsandsociety.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}
