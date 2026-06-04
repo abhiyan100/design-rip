@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>design-rip — Clone any website's design system</title>
+  <meta name="description" content="Turn any public website into a reusable design.md for AI UI generation. Captures screenshots, computed styles, tokens, and component crops." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Public+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2563EB;
+      --primary-fg: #F8FAFF;
+      --bg: #FFFFFF;
+      --surface: #F3F4F6;
+      --text: #080808;
+      --text-muted: #6B7280;
+      --border: #E5E7EB;
+      --accent: #EEF2FF;
+      --accent-fg: #1E40AF;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-full: 9999px;
+      --shadow-sm: 0.2px 0.2px 0.3px -0.5px rgba(0,0,0,.20), 0.6px 0.6px 0.9px -1px rgba(0,0,0,.18), 1.3px 1.3px 1.9px -1.5px rgba(0,0,0,.25), 3px 3px 4.2px -2px rgba(0,0,0,.10);
+      --shadow-md: 0px 10px 15px -3px rgba(0,0,0,.10), 0px 4px 6px -4px rgba(0,0,0,.10);
+      --shadow-lg: 0.4px 0.4px 0.6px -1px rgba(0,0,0,.26), 1.2px 1.2px 1.7px -1.5px rgba(0,0,0,.247), 2.7px 2.7px 3.8px -2.25px rgba(0,0,0,.23), 5.9px 5.9px 8.3px -3px rgba(0,0,0,.192), 10px 10px 21px -3.75px rgba(0,0,0,.055);
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --font-sans: 'Inter', sans-serif;
+      --font-heading: 'Public Sans', sans-serif;
+      --font-mono: 'Courier New', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 50;
+      height: 64px;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+    }
+    .nav-inner {
+      max-width: 1152px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .logo-icon {
+      color: var(--primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      transition: color 150ms var(--ease);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: none;
+      border-radius: var(--radius-full);
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 150ms var(--ease), box-shadow 150ms var(--ease);
+    }
+    .btn-primary:hover { background: #1D4ED8; box-shadow: var(--shadow-sm); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .btn-ghost:hover { border-color: #9CA3AF; color: var(--text); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 128px 24px 96px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(315deg,
+        rgba(0,0,0,0.04) 0px,
+        rgba(0,0,0,0.04) 1px,
+        transparent 0px,
+        transparent 50%
+      );
+      background-size: 20px 20px;
+      pointer-events: none;
+    }
+    .hero-glow {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse at center, rgba(37,99,235,0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-content {
+      position: relative;
+      max-width: 720px;
+      width: 100%;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 5px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 24px;
+    }
+    .hero-sub {
+      font-size: 18px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 560px;
+      margin: 0 auto 40px;
+    }
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 64px;
+    }
+
+    /* TERMINAL DEMO */
+    .terminal {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: left;
+    }
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-red { background: #FF5F57; }
+    .dot-yellow { background: #FEBC2E; }
+    .dot-gray { background: #D1D5DB; }
+    .terminal-label {
+      margin-left: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .terminal-body {
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--text);
+    }
+    .t-prompt { color: var(--text-muted); }
+    .t-cmd { color: var(--text); font-weight: 600; }
+    .t-ok { color: #16A34A; }
+    .t-blue { color: var(--primary); }
+    .t-dim { color: var(--text-muted); }
+
+    /* SECTION */
+    section { padding: 96px 24px; }
+    .section-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-radius: var(--radius-full);
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    h2 {
+      font-family: var(--font-heading);
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .section-sub {
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 520px;
+      line-height: 1.6;
+    }
+    .section-sub.centered { margin: 0 auto; text-align: center; }
+
+    /* FEATURES */
+    .features-header { text-align: center; margin-bottom: 56px; }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .feature-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 150ms var(--ease), border-color 150ms var(--ease);
+    }
+    .feature-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: #D1D5DB;
+    }
+    .feature-icon {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      font-size: 18px;
+    }
+    .feature-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .feature-body {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* WHY SECTION */
+    .why-section { background: var(--surface); }
+    .why-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .why-list { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+    .why-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+    .why-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* HOW IT WORKS */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+      margin-top: 56px;
+      position: relative;
+    }
+    .steps-grid::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: calc(12.5% + 20px);
+      right: calc(12.5% + 20px);
+      height: 1px;
+      border-top: 1px dashed var(--border);
+    }
+    .step { text-align: center; position: relative; }
+    .step-num {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+      border: 2px solid var(--bg);
+      box-shadow: var(--shadow-sm);
+    }
+    .step-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+    .step-body { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+    /* CODEX / CLAUDE SUPPORT */
+    .support-section { background: var(--text); color: var(--bg); }
+    .support-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .support-section h2 { color: var(--bg); }
+    .support-section .section-sub { color: rgba(255,255,255,0.6); }
+    .support-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .support-tag {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: var(--radius-full);
+      padding: 5px 14px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+    }
+    .code-panel {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.8;
+      color: rgba(255,255,255,0.7);
+    }
+    .code-panel .t-blue { color: #60A5FA; }
+    .code-panel .t-ok { color: #4ADE80; }
+    .code-panel .t-prompt { color: rgba(255,255,255,0.3); }
+
+    /* INSTALL */
+    .install-section { text-align: center; }
+    .install-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 20px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--text);
+      margin: 32px auto 16px;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease);
+    }
+    .install-box:hover { border-color: #9CA3AF; }
+    .copy-icon { color: var(--text-muted); font-size: 13px; }
+
+    /* CTA BOTTOM */
+    .cta-section { background: var(--surface); text-align: center; }
+    .cta-section h2 { margin-bottom: 16px; }
+    .cta-btns { display: flex; gap: 12px; justify-content: center; margin-top: 32px; flex-wrap: wrap; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 24px;
+    }
+    .footer-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 48px;
+    }
+    .footer-brand .logo { margin-bottom: 12px; }
+    .footer-tagline { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+    .footer-col h4 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 16px; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-col a { font-size: 14px; color: var(--text-muted); text-decoration: none; transition: color 150ms var(--ease); }
+    .footer-col a:hover { color: var(--text); }
+    .footer-bottom {
+      max-width: 1152px;
+      margin: 32px auto 0;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid::before { display: none; }
+      .why-inner, .support-inner, .footer-inner { grid-template-columns: 1fr; gap: 40px; }
+      .footer-inner { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .features-grid { grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 36px; }
+      .footer-inner { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <span class="logo-icon">&gt;_</span>
+      <span>design-rip</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#supports">Supports</a></li>
+      <li><a href="https://github.com/abhiyan100/design-rip" target="_blank">GitHub</a></li>
+    </ul>
+    <a href="https://github.com/abhiyan100/design-rip" class="btn-primary" target="_blank">
+      Get Started ↗
+    </a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      Works with Claude Code &amp; Codex
+    </div>
+    <h1>Clone any website's<br>design system</h1>
+    <p class="hero-sub">
+      Turn any public URL into a structured <code style="font-family:var(--font-mono);font-size:15px;background:var(--surface);padding:2px 6px;border-radius:4px;">design.md</code> —
+      screenshots, computed styles, tokens, component crops, and hover states.
+      Feed it to any AI agent and build in that style.
+    </p>
+    <div class="hero-ctas">
+      <a href="https://github.com/abhiyan100/design-rip" class="btn-primary" target="_blank">Get Started ↗</a>
+      <a href="https://github.com/abhiyan100/design-rip" class="btn-ghost" target="_blank">View on GitHub ↗</a>
+    </div>
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-gray"></span>
+        <span class="terminal-label">terminal</span>
+      </div>
+      <div class="terminal-body">
+        <div><span class="t-prompt">$ </span><span class="t-cmd">npx design-rip https://linear.app --out design.md</span></div>
+        <div class="t-dim">&nbsp;</div>
+        <div><span class="t-dim">[design-rip] capturing 1 page(s) at 3 viewport(s)</span></div>
+        <div><span class="t-dim">&nbsp;&nbsp;shot: shots/linear-app-w1440.png</span></div>
+        <div><span class="t-dim">&nbsp;&nbsp;components: nav, hero, first-cta, first-card, footer</span></div>
+        <div><span class="t-dim">&nbsp;&nbsp;hover states: 12 captured</span></div>
+        <div class="t-dim">&nbsp;</div>
+        <div><span class="t-ok">[design-rip] done. design.md written.</span></div>
+        <div class="t-dim">&nbsp;</div>
+        <div><span class="t-prompt">$ </span><span class="t-cmd">/design-rip https://vercel.com</span></div>
+        <div><span class="t-blue">Skill: design-rip activated. Capturing...</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="features-header">
+      <div class="section-label">✦ Features</div>
+      <h2>Built for AI-driven UI,<br>designed for precision</h2>
+      <p class="section-sub centered">
+        Every artifact design-rip produces is optimized for LLM consumption —
+        not raw dumps, but structured, semantic design intelligence.
+      </p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📸</div>
+        <div class="feature-title">Full-page Screenshots</div>
+        <p class="feature-body">Desktop, tablet, and mobile at 375/768/1440px. Automatically downscaled to 1600px max, tiled for long pages.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Component Crops</div>
+        <p class="feature-body">Tight crops of nav, hero, first CTA, first card, pricing section, and footer — each component isolated for precise analysis.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🖱️</div>
+        <div class="feature-title">Hover State Capture</div>
+        <p class="feature-body">Programmatic hover on every button and link. Up to 48 hover-state crops per page so transitions are fully documented.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <div class="feature-title">Computed Style Tokens</div>
+        <p class="feature-body">Colors, typography, spacing, shadows, radii, gradients, and motion values extracted from every visible element.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📐</div>
+        <div class="feature-title">CSS Variable Extraction</div>
+        <p class="feature-body">All <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface);padding:1px 4px;border-radius:3px;">:root</code> custom properties captured including Tailwind v4 and Radix UI themes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">Claude Code Plugin</div>
+        <p class="feature-body">Install once as a Claude Code skill. Invoke with <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface);padding:1px 4px;border-radius:3px;">/design-rip &lt;url&gt;</code> directly from your coding session.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY SECTION -->
+<section class="why-section">
+  <div class="why-inner">
+    <div>
+      <div class="section-label">✦ Why design-rip</div>
+      <h2>Vibe-coded UI fails without visual context</h2>
+      <p class="section-sub">
+        AI agents hallucinate design systems. design-rip gives them real evidence:
+        exact pixel data, computed values, and semantic token drafts — not vibes.
+      </p>
+      <ul class="why-list">
+        <li class="why-item">
+          <span class="why-check">✓</span>
+          <span>Cross-reference screenshots with JSON for ambiguous color choices</span>
+        </li>
+        <li class="why-item">
+          <span class="why-check">✓</span>
+          <span>Semantic token names, not raw hex dumps — <code style="font-family:var(--font-mono);font-size:12px;background:var(--bg);padding:1px 4px;border-radius:3px;">primary</code> not <code style="font-family:var(--font-mono);font-size:12px;background:var(--bg);padding:1px 4px;border-radius:3px;">#2563EB</code></span>
+        </li>
+        <li class="why-item">
+          <span class="why-check">✓</span>
+          <span>Works with Tailwind v4, Radix UI, shadcn/ui, custom CSS</span>
+        </li>
+        <li class="why-item">
+          <span class="why-check">✓</span>
+          <span>Feeds directly into <code style="font-family:var(--font-mono);font-size:12px;background:var(--bg);padding:1px 4px;border-radius:3px;">interface-design:init</code> for instant scaffolding</span>
+        </li>
+        <li class="why-item">
+          <span class="why-check">✓</span>
+          <span>Dark section detection, framework signals, gradient extraction included</span>
+        </li>
+      </ul>
+    </div>
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-gray"></span>
+        <span class="terminal-label">design.md output</span>
+      </div>
+      <div class="terminal-body" style="font-size:12px;">
+        <div style="color:var(--primary);font-weight:700;"># Design System: linear.app</div>
+        <div class="t-dim">&nbsp;</div>
+        <div style="color:#7C3AED;font-weight:600;">## Tokens</div>
+        <div class="t-dim">&nbsp;</div>
+        <div><span class="t-dim">- </span><span style="color:var(--text);">primary: </span><span class="t-blue">#5E6AD2</span></div>
+        <div><span class="t-dim">- </span><span style="color:var(--text);">background: </span><span class="t-blue">#FFFFFF</span></div>
+        <div><span class="t-dim">- </span><span style="color:var(--text);">text: </span><span class="t-blue">#0F0F11</span></div>
+        <div><span class="t-dim">- </span><span style="color:var(--text);">border: </span><span class="t-blue">#E5E5E7</span></div>
+        <div class="t-dim">&nbsp;</div>
+        <div style="color:#7C3AED;font-weight:600;">## Typography</div>
+        <div><span class="t-dim">- Body: </span><span class="t-ok">"Inter", sans-serif</span></div>
+        <div><span class="t-dim">- Heading: </span><span class="t-ok">"Inter", sans-serif</span></div>
+        <div class="t-dim">&nbsp;</div>
+        <div style="color:#7C3AED;font-weight:600;">## Principles</div>
+        <div class="t-dim">- Heavy whitespace between sections</div>
+        <div class="t-dim">- Single purple accent, type-driven hierarchy</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works">
+  <div class="section-inner">
+    <div style="text-align:center;margin-bottom:0;">
+      <div class="section-label">✦ How It Works</div>
+      <h2>From URL to design system in seconds</h2>
+      <p class="section-sub centered">Four steps. No config. No API keys.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Run &amp; Capture</div>
+        <p class="step-body">Playwright launches Chromium, loads the URL at 3 viewports, scrolls to trigger lazy content.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">Extract Styles</div>
+        <p class="step-body">Every visible element's computed styles are aggregated: colors, spacing, radii, shadows, gradients, motion.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Review &amp; Approve</div>
+        <p class="step-body">Claude reads screenshots and JSON, cross-references vision with data, flags ambiguities inline.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">Build</div>
+        <p class="step-body">Feed <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface);padding:1px 4px;border-radius:3px;">design.md</code> into any AI agent or <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface);padding:1px 4px;border-radius:3px;">interface-design:init</code> to scaffold UI.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CODEX + CLAUDE SUPPORT -->
+<section class="support-section" id="supports">
+  <div class="support-inner">
+    <div>
+      <div class="section-label" style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);">✦ AI Support</div>
+      <h2>Claude Code. Codex. Both.</h2>
+      <p class="section-sub">
+        Install as a Claude Code skill for <code style="font-family:var(--font-mono);font-size:14px;background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;">/design-rip</code> slash command,
+        or run headless with Codex via the CLI. Same artifacts, same design.md, any agent.
+      </p>
+      <div class="support-tags">
+        <span class="support-tag">Claude Code Plugin</span>
+        <span class="support-tag">Codex CLI</span>
+        <span class="support-tag">npx / CLI</span>
+        <span class="support-tag">interface-design:init</span>
+        <span class="support-tag">Playwright</span>
+        <span class="support-tag">Node 18+</span>
+      </div>
+    </div>
+    <div class="code-panel">
+      <div><span class="t-prompt"># Claude Code skill</span></div>
+      <div><span class="t-blue">/design-rip</span> https://stripe.com</div>
+      <div>&nbsp;</div>
+      <div><span class="t-prompt"># Codex CLI</span></div>
+      <div><span class="t-blue">codex</span> <span style="color:rgba(255,255,255,0.5);">"rip design from stripe.com --out design.md"</span></div>
+      <div>&nbsp;</div>
+      <div><span class="t-prompt"># Direct npx</span></div>
+      <div><span class="t-blue">npx design-rip</span> https://stripe.com \</div>
+      <div>&nbsp;&nbsp;--pages /pricing,/docs \</div>
+      <div>&nbsp;&nbsp;--viewports 375,1440 \</div>
+      <div>&nbsp;&nbsp;--out design.md</div>
+      <div>&nbsp;</div>
+      <div><span class="t-ok">✓ design.md written to ./design.md</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALL -->
+<section class="install-section">
+  <div class="section-inner">
+    <div class="section-label" style="margin:0 auto 16px;">✦ Install</div>
+    <h2>Start ripping</h2>
+    <p class="section-sub centered">No config. Just a URL.</p>
+    <div class="install-box" onclick="navigator.clipboard.writeText('npx design-rip https://your-site.com --out design.md')">
+      <span style="color:var(--text-muted);font-family:var(--font-mono);">$</span>
+      <span style="font-family:var(--font-mono);">npx design-rip https://your-site.com --out design.md</span>
+      <span class="copy-icon">⎘ copy</span>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);">Requires Node 18+ and Playwright. Run <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface);padding:1px 5px;border-radius:3px;">npx playwright install chromium</code> on first use.</p>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="section-inner">
+    <div class="section-label" style="margin:0 auto 24px;">✦ Open Source</div>
+    <h2>Free forever. MIT licensed.</h2>
+    <p class="section-sub centered">
+      design-rip is open source. Star it, fork it, extend it.
+      Add auth-gated capture, custom component detectors, or new output formats.
+    </p>
+    <div class="cta-btns">
+      <a href="https://github.com/abhiyan100/design-rip" class="btn-primary" target="_blank">View on GitHub ↗</a>
+      <a href="https://github.com/abhiyan100/design-rip/blob/main/SKILL.md" class="btn-ghost" target="_blank">Read the Docs ↗</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a href="#" class="logo">
+        <span class="logo-icon">&gt;_</span>
+        <span>design-rip</span>
+      </a>
+      <p class="footer-tagline">Turn any public website into<br>a reusable design system.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#supports">AI Support</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Resources</h4>
+      <ul>
+        <li><a href="https://github.com/abhiyan100/design-rip" target="_blank">Getting Started</a></li>
+        <li><a href="https://github.com/abhiyan100/design-rip/blob/main/SKILL.md" target="_blank">Claude Skill Docs</a></li>
+        <li><a href="https://github.com/abhiyan100/design-rip/blob/main/README.md" target="_blank">CLI Reference</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="https://github.com/abhiyan100/design-rip/blob/main/LICENSE" target="_blank">MIT License</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 design-rip. MIT License.</span>
+    <span>Built by <a href="https://github.com/abhiyan100" target="_blank" style="color:var(--primary);text-decoration:none;">Abhiyan Poudel</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

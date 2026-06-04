@@ -12,7 +12,7 @@ const url = args.url;
 
 if (!url) {
   console.error(
-    "Usage: capture.mjs --url <url> [--pages /a,/b] [--viewports 375,768,1440] [--out-dir ./.design-rip-cache] [--out design.md] [--wait-extra 0]",
+    "Usage: capture.mjs --url <url> [--pages /a,/b] [--viewports 375,768,1440] [--out-dir ./.design-rip-cache] [--out design.md] [--wait-extra 0] [--scale 1|2] [--dark]",
   );
   process.exit(1);
 }
@@ -37,12 +37,14 @@ const viewports = (args.viewports || "375,768,1440")
   .map((s) => Number.parseInt(s.trim(), 10))
   .filter(Number.isFinite);
 const waitExtra = Number.parseInt(args["wait-extra"] || "0", 10);
+const deviceScale = Number.parseInt(args.scale || "2", 10);
+const darkMode = args.dark === true || args.dark === "true";
 const outFile = args.out ? resolve(args.out) : null;
 
 const base = new URL(url);
 const urls = [url, ...extraPaths.map((p) => new URL(p, base).toString())];
 
-console.log(`[design-rip] capturing ${urls.length} page(s) at ${viewports.length} viewport(s)`);
+console.log(`[design-rip] capturing ${urls.length} page(s) at ${viewports.length} viewport(s) [scale:${deviceScale}x${darkMode ? " dark" : ""}]`);
 
 const browser = await chromium.launch();
 const meta = {
@@ -64,7 +66,8 @@ for (const pageUrl of urls) {
   for (const width of viewports) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
-      deviceScaleFactor: 1,
+      deviceScaleFactor: deviceScale,
+      colorScheme: darkMode ? "dark" : "light",
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     });

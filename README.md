@@ -38,13 +38,21 @@ Options:
 --viewports <widths>     comma-separated widths, default 375,768,1440
 --out-dir <dir>          artifact directory, default ./.design-rip-cache
 --out <file>             write a deterministic design.md draft
+--scale <n>              device pixel ratio for retina screenshots (default: 2)
+--dark                   force dark color scheme (prefers-color-scheme: dark)
 --wait-extra <ms>        extra settle time for heavy SPAs
 ```
 
-Example:
+Examples:
 
 ```bash
 npx design-rip https://linear.app --pages /pricing --viewports 375,1440 --out design.md
+
+# retina 2× screenshots (default) — best for AI vision analysis
+npx design-rip https://vercel.com --scale 2 --out design.md
+
+# capture dark mode variant
+npx design-rip https://vercel.com --dark --out design-dark.md
 ```
 
 ## Artifacts
@@ -70,7 +78,7 @@ paths, hover crop paths, dark section detections, and tile paths.
 
 ## Claude Code Plugin
 
-This repo can load as a Claude Code plugin because it includes:
+This repo loads as a Claude Code plugin:
 
 ```txt
 .claude-plugin/plugin.json
@@ -80,14 +88,29 @@ template.md
 setup.sh
 ```
 
-Inside Claude Code, the skill can be invoked directly once installed or copied:
+Inside Claude Code, invoke directly once installed:
 
 ```txt
 /design-rip https://loman.ai
+/design-rip https://vercel.com --dark
 ```
 
-The skill runs the capture script, reads the screenshots and JSON artifacts, and
-writes a polished `design.md`.
+The skill runs the capture script, reads screenshots and JSON artifacts, and
+writes a polished `design.md` using vision + computed style cross-reference.
+
+## Codex Support
+
+Run headless with the Codex CLI:
+
+```bash
+codex "rip the design from https://linear.app and write design.md"
+```
+
+Or point Codex at the script directly:
+
+```bash
+codex "node ./capture.mjs --url https://linear.app --scale 2 --out-dir .design-rip-cache && synthesize design.md from the artifacts"
+```
 
 ## Development
 

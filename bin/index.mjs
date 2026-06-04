@@ -16,12 +16,22 @@ if (argv.includes("--help") || argv.includes("-h") || argv.length === 0) {
   console.log(`design-rip
 
 Usage:
-  npx design-rip <url> [--out design.md] [--out-dir ./.design-rip-cache]
-  npx design-rip --url <url> [--pages /pricing,/docs] [--viewports 375,768,1440]
+  npx design-rip <url> [options]
+  npx design-rip --url <url> [options]
+
+Options:
+  --out <file>           Write design.md draft (default: none)
+  --out-dir <dir>        Artifact directory (default: ./.design-rip-cache)
+  --pages <paths>        Extra paths, e.g. /pricing,/docs
+  --viewports <widths>   Comma-separated widths (default: 375,768,1440)
+  --scale <n>            Device pixel ratio for retina screenshots (default: 2)
+  --dark                 Force dark color scheme (prefers-color-scheme: dark)
+  --wait-extra <ms>      Extra settle time for heavy SPAs (default: 0)
 
 Examples:
   npx design-rip https://loman.ai --out design.md
-  npx design-rip --url https://linear.app --pages /pricing --viewports 375,1440
+  npx design-rip https://linear.app --pages /pricing --viewports 375,1440
+  npx design-rip https://vercel.com --scale 2 --dark --out design-dark.md
 `);
   process.exit(0);
 }

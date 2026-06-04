@@ -31,8 +31,11 @@ node ~/.claude/skills/design-rip/capture.mjs \
   --url "<url>" \
   --pages "<paths>" \
   --viewports "375,768,1440" \
+  --scale 2 \
   --out-dir "./.design-rip-cache"
 ```
+
+Add `--dark` to capture dark-mode variant. Add `--scale 1` for faster captures on slow machines.
 
 This produces under `./.design-rip-cache/`:
 
@@ -111,7 +114,8 @@ Leave `./.design-rip-cache/` in place — user may want to re-synthesize or insp
 - **Auth-gated sites**: out of scope v1. Suggest user use a public mirror or a logged-out marketing page.
 - **Heavy SPAs**: capture.mjs uses `waitUntil: networkidle` + 1.5s settle. If page still empty, user should add `--wait-extra 5000`.
 - **Screenshot size**: capped at 1600px width, 8000px tall. Long pages get tiled into multiple files (`page-0.png`, `page-1.png`...).
-- **Dark mode**: capture pulls both `light` and `dark` if site responds to `prefers-color-scheme`. Output one merged token set with `light` / `dark` variants in the color section.
+- **Dark mode**: add `--dark` flag to capture dark variant. Run twice (light + dark) and merge into one token set with `light` / `dark` variants in the color section.
+- **Retina quality**: default `--scale 2` produces 2× screenshots. Use `--scale 1` if disk space is constrained or captures are slow.
 - **Iframes / ads / cookie banners**: capture skips third-party-domain elements and elements matching common cookie-banner selectors. If output still has noise, mention it.
 
 ## Non-goals
